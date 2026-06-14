@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S1 — Reclaim Governance</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #F8F9F7;
+    color: #1A1A1A;
+    padding: 2rem 2.5rem;
+    font-size: 14px;
+    line-height: 1.5;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  .header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .s-code { font-size: 32px; font-weight: 600; color: #2C5F2D; }
+  .s-title { font-size: 28px; font-weight: 500; }
+
+  .pills { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill-label { font-size: 11px; color: #999; }
+  .pill { border-radius: 100px; padding: 4px 14px; font-size: 12px; font-weight: 500; border: 1px solid transparent; }
+  .pill-role   { background:#E6F1FB; color:#0C447C; border-color:#B5D4F4; }
+  .pill-mat    { background:#FCEBEB; color:#791F1F; border-color:#F7C1C1; }
+  .pill-drives { background:#EAF3DE; color:#27500A; border-color:#C0DD97; }
+  .pill-big    { background:#E6F1FB; color:#0C447C; }
+  .pill-do     { background:#EAF3DE; color:#27500A; }
+  .pill-opp    { background:#F1EFE8; color:#5F5E5A; }
+  .pill-not    { background:#F1EFE8; color:#888780; }
+
+  .bet {
+    background:#fff; border:1px solid #ddd; border-radius:10px;
+    padding:14px 18px; margin-bottom:24px;
+    font-size:13px; color:#555; font-style:italic;
+  }
+  .bet-label { font-size:10px; font-weight:700; letter-spacing:.08em; color:#bbb; text-transform:uppercase; font-style:normal; margin-bottom:5px; }
+
+  /* matrix wrapper with axes */
+  .matrix-wrap { display:flex; gap:0; margin-bottom:40px; }
+  .axis-y {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    width:28px; flex-shrink:0; gap:8px; padding-bottom:32px;
+  }
+  .axis-y-label {
+    font-size:10px; font-weight:600; color:#aaa; letter-spacing:.06em; text-transform:uppercase;
+    writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap;
+  }
+  .axis-arrow-v {
+    width:1.5px; flex:1; background:linear-gradient(to top, #ccc 0%, #ccc 100%);
+    position:relative; min-height:40px;
+  }
+  .axis-arrow-v::before {
+    content:''; position:absolute; top:-6px; left:50%; transform:translateX(-50%);
+    border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:7px solid #bbb;
+  }
+  .axis-arrow-v::after {
+    content:''; position:absolute; bottom:-6px; left:50%; transform:translateX(-50%);
+    border-left:4px solid transparent; border-right:4px solid transparent; border-top:7px solid transparent;
+  }
+  .matrix-right { display:flex; flex-direction:column; flex:1; gap:0; }
+  .matrix { display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:1; }
+  .axis-x {
+    display:flex; align-items:center; gap:8px; padding:10px 0 0 0; height:32px;
+  }
+  .axis-x-label {
+    font-size:10px; font-weight:600; color:#aaa; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap;
+  }
+  .axis-arrow-h {
+    height:1.5px; flex:1; background:#ccc; position:relative;
+  }
+  .axis-arrow-h::after {
+    content:''; position:absolute; right:-6px; top:50%; transform:translateY(-50%);
+    border-top:4px solid transparent; border-bottom:4px solid transparent; border-left:7px solid #bbb;
+  }
+  .axis-arrow-h::before {
+    content:''; position:absolute; left:-6px; top:50%; transform:translateY(-50%);
+    border-top:4px solid transparent; border-bottom:4px solid transparent; border-right:7px solid transparent;
+  }
+  .axis-x-labels { display:flex; justify-content:space-between; padding:0 0 0 0; }
+  .axis-x-end { font-size:10px; color:#bbb; }
+  .quad { border-radius:12px; padding:14px; border:1.5px solid; }
+  .quad-do  { background:#EAF3DE; border-color:#4A7C59; }
+  .quad-big { background:#E6F1FB; border-color:#185FA5; }
+  .quad-opp { background:#F1EFE8; border-color:#B4B2A9; }
+  .quad-not { background:#F1EFE8; border-color:#D3D1C7; }
+  .quad-label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px; display:inline-block; padding:3px 8px; border-radius:4px; }
+  .quad-do  .quad-label { background:#C0DD97; color:#173404; }
+  .quad-big .quad-label { background:#B5D4F4; color:#042C53; }
+  .quad-opp .quad-label { background:#D3D1C7; color:#444441; }
+  .quad-not .quad-label { background:#D3D1C7; color:#888780; }
+
+  .mini-card { background:#fff; border:1px solid #ddd; border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .mini-card:last-child { margin-bottom:0; }
+  .mini-title { font-size:13px; font-weight:500; margin-bottom:6px; }
+  .mini-meta { display:flex; gap:6px; flex-wrap:wrap; }
+
+  .tag { font-size:11px; border-radius:4px; padding:2px 7px; font-weight:500; }
+  .tag-time     { background:#F1EFE8; color:#5F5E5A; }
+  .tag-existing { background:#EAF3DE; color:#27500A; }
+  .tag-onboard  { background:#E6F1FB; color:#0C447C; }
+  .tag-hire     { background:#FAEEDA; color:#633806; }
+  .tag-gap      { background:#FCEBEB; color:#791F1F; }
+  .tag-thesis   { background:#EEEDFE; color:#3C3489; }
+
+  /* detail cards */
+  .section-heading {
+    font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:#2C5F2D; margin:32px 0 14px;
+    padding-bottom:6px; border-bottom:2px solid #C0DD97;
+  }
+
+  .detail-card {
+    background:#fff; border:1px solid #ddd; border-radius:12px;
+    padding:0; margin-bottom:12px; overflow:hidden;
+    transition: box-shadow .15s;
+  }
+  .detail-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+
+  .dc-summary {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    gap:12px; cursor:pointer; user-select:none;
+    padding:16px 20px 12px;
+  }
+  .dc-summary-left { flex:1; }
+  .dc-quad-row { margin-bottom:6px; }
+  .dc-title { font-size:16px; font-weight:600; margin-bottom:8px; transition: color .15s; }
+  .detail-card:hover .dc-title { color:#2C5F2D; }
+  .dc-meta { display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
+
+  .chev {
+    flex-shrink:0; margin-top:4px; color:#bbb;
+    transition:transform .2s;
+  }
+  .detail-card.open .chev { transform:rotate(180deg); }
+
+  .dc-body-wrap {
+    display:none;
+    padding:0 20px 18px;
+    border-top:1px solid #eee;
+    padding-top:16px;
+  }
+  .detail-card.open .dc-body-wrap { display:block; }
+
+  .dc-cols { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+  .dc-col-label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#bbb; margin-bottom:8px; }
+  .dc-body { font-size:13px; color:#555; line-height:1.6; }
+
+  .dc-list { list-style:none; padding:0; }
+  .dc-list li { font-size:13px; color:#555; padding:4px 0 4px 18px; position:relative; line-height:1.5; }
+  .dc-list.needs li::before { content:"→"; position:absolute; left:0; color:#bbb; }
+  .dc-list.roles li::before { content:"◈"; position:absolute; left:0; color:#185FA5; font-size:11px; top:5px; }
+  .dc-list li + li { margin-top:4px; }
+  .none-label { font-size:13px; color:#ddd; }
+  .faint { opacity:.7; }
+
+  .legend { display:flex; gap:10px; flex-wrap:wrap; margin-top:28px; font-size:11px; }
+  .legend span { border-radius:4px; padding:3px 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="s-code">S1</span>
+  <span class="s-title">Reclaim Governance</span>
+</div>
+
+<div class="pills">
+  <span class="pill-label">Role</span><span class="pill pill-role">Anchor → Orchestrator</span>
+  <span class="pill-label">Maturity</span><span class="pill pill-mat">Framework unclear</span>
+  <span class="pill-label">Drives</span><span class="pill pill-drives">RF CnR</span>
+</div>
+
+<div class="bet">
+  <div class="bet-label">Bet</div>
+  Power over India's landscapes sits with state governments and Forest Departments. Legal frameworks exist but are not implemented because the power dynamic has not shifted. RF CnR builds and demonstrates the framework for holistic governance reclamation, then hands coordination to partners.
+</div>
+
+<div class="matrix-wrap">
+  <div class="axis-y">
+    <div class="axis-arrow-v"></div>
+    <div class="axis-y-label">Impact</div>
+  </div>
+  <div class="matrix-right">
+    <div class="matrix">
+  <div class="quad quad-do">
+    <div class="quad-label">Do first</div>
+    <div class="mini-card">
+      <div class="mini-title">Activate legal frameworks in ready landscapes</div>
+      <div class="mini-meta">
+        <span class="tag tag-time">6–18 months</span>
+        <span class="tag tag-existing">Vidhi</span>
+        <span class="tag tag-onboard">LEAF</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="quad quad-big">
+    <div class="quad-label">Big bets</div>
+    <div class="mini-card">
+      <div class="mini-title">Build the governance reclamation framework</div>
+      <div class="mini-meta"><span class="tag tag-time">1–3 years</span><span class="tag tag-hire">RF CnR staff</span><span class="tag tag-gap">Research commission</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-title">PMU in state FDs to shift government relationship</div>
+      <div class="mini-meta"><span class="tag tag-time">2–4 years</span><span class="tag tag-hire">RF CnR fellow × state</span><span class="tag tag-thesis">Climate thesis</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-title">Anchor the evidence base</div>
+      <div class="mini-meta"><span class="tag tag-time">2–4 years</span><span class="tag tag-existing">Bio. Collaborative</span><span class="tag tag-existing">Landscape partners</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-title">Ready practitioner capacity for reclaimed landscapes</div>
+      <div class="mini-meta"><span class="tag tag-time">1–3 years</span><span class="tag tag-gap">No actor at scale</span></div>
+    </div>
+  </div>
+
+  <div class="quad quad-opp">
+    <div class="quad-label">Opportunistic</div>
+    <div class="mini-card">
+      <div class="mini-title">Map CCAs across active landscapes</div>
+      <div class="mini-meta"><span class="tag tag-time">6–12 months</span><span class="tag tag-existing">A Rocha</span><span class="tag tag-existing">Sahjeevan</span></div>
+    </div>
+  </div>
+
+  <div class="quad quad-not">
+    <div class="quad-label">Not now</div>
+    <div class="mini-card">
+      <div class="mini-title">Cross-landscape governance learning network</div>
+      <div class="mini-meta"><span class="tag tag-time">3–5 years</span><span class="tag tag-gap">No actor yet</span></div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-title">Finance instruments for governance</div>
+      <div class="mini-meta"><span class="tag tag-time">3–5 years</span><span class="tag tag-gap">No actor yet</span><span class="tag tag-thesis">Fintech thesis</span></div>
+    </div>
+  </div>
+    </div>
+    <div class="axis-x">
+      <div class="axis-x-label">Easy wins</div>
+      <div class="axis-arrow-h"></div>
+      <div class="axis-x-label">Hard wins</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-heading">Card detail — click to expand</div>
+
+<!-- Card 1 -->
+<div class="detail-card" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-do" style="font-size:11px;padding:2px 10px">Do first</span></div>
+      <div class="dc-title">Activate legal frameworks in ready landscapes</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">6–18 months</span>
+        <span class="tag tag-existing">Vidhi</span>
+        <span class="tag tag-onboard">LEAF</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why this</div>
+        <div class="dc-body">OECMs, CCAs, BMCs, Biodiversity Boards all exist and are unused. RF CnR convenes partners and drives activation where communities are ready and government is willing.</div>
+      </div>
+      <div>
+        <div class="dc-col-label">RF CnR needs</div>
+        <ul class="dc-list needs">
+          <li>Legal partner at landscape level — Vidhi (existing), LEAF (to onboard)</li>
+          <li>2–3 landscapes with organised communities ready now</li>
+        </ul>
+      </div>
+      <div>
+        <div class="dc-col-label">Field roles to fill</div>
+        <ul class="dc-list roles">
+          <li><strong>Community organising</strong> <span class="tag tag-existing" style="font-size:10px">moving via rural thesis</span><br>Pradhan, WASSAN, Timbaktu + bioregional thesis partners</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 2 -->
+<div class="detail-card" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-big" style="font-size:11px;padding:2px 10px">Big bet</span></div>
+      <div class="dc-title">Build the governance reclamation framework</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">1–3 years</span>
+        <span class="tag tag-hire">RF CnR staff</span>
+        <span class="tag tag-gap">Research commission</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why this</div>
+        <div class="dc-body">No playbook exists for connecting power dynamics, government engagement, legal tools, community organising, and evidence into a replicable approach. This is RF CnR's primary intellectual contribution.</div>
+      </div>
+      <div>
+        <div class="dc-col-label">RF CnR needs</div>
+        <ul class="dc-list needs">
+          <li>Synthesis and design — internal RF CnR staff role (to hire)</li>
+          <li>Research — commission on global governance wins</li>
+          <li>Convening — annual partner forum to test and refine</li>
+        </ul>
+      </div>
+      <div>
+        <div class="dc-col-label">Field roles to fill</div>
+        <span class="none-label">—</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 3 -->
+<div class="detail-card" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-big" style="font-size:11px;padding:2px 10px">Big bet</span></div>
+      <div class="dc-title">PMU in state FDs to shift government relationship</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">2–4 years</span>
+        <span class="tag tag-hire">RF CnR fellow × state</span>
+        <span class="tag tag-thesis">Climate thesis</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why this</div>
+        <div class="dc-body">Embedding conservation capacity inside FDs in 3 states changes the relationship from adversarial to collaborative. Previously proposed and not progressed.</div>
+      </div>
+      <div>
+        <div class="dc-col-label">RF CnR needs</div>
+        <ul class="dc-list needs">
+          <li>Government relationship per state — dedicated RF CnR fellow (to hire)</li>
+          <li>FD champion per state — to identify</li>
+        </ul>
+      </div>
+      <div>
+        <div class="dc-col-label">RF leverage beyond CnR</div>
+        <ul class="dc-list roles">
+          <li><strong>Climate thesis</strong> <span class="tag tag-thesis" style="font-size:10px">cross-thesis</span><br>Can carry government relationship in states where climate work is active</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 4 -->
+<div class="detail-card" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-big" style="font-size:11px;padding:2px 10px">Big bet</span></div>
+      <div class="dc-title">Anchor the evidence base</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">2–4 years</span>
+        <span class="tag tag-existing">Bio. Collaborative</span>
+        <span class="tag tag-existing">Landscape partners</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why this</div>
+        <div class="dc-body">Without proof that community governance produces ecological outcomes, political changes reverse. RF CnR holds the framework; partners generate the data.</div>
+      </div>
+      <div>
+        <div class="dc-col-label">RF CnR needs</div>
+        <ul class="dc-list needs">
+          <li>Monitoring infrastructure — Biodiversity Collaborative (existing)</li>
+          <li>Monitoring protocol — agree with active landscape partners</li>
+          <li>Data infrastructure — data and tech thesis support</li>
+        </ul>
+      </div>
+      <div>
+        <div class="dc-col-label">Field roles to fill</div>
+        <ul class="dc-list roles">
+          <li><strong>Monitoring infrastructure</strong> <span class="tag tag-existing" style="font-size:10px">moving</span><br>Biodiversity Collaborative</li>
+          <li><strong>Evidence generation at landscape</strong> <span class="tag tag-gap" style="font-size:10px">gap</span><br>No actor holds this across landscapes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 5 -->
+<div class="detail-card" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-big" style="font-size:11px;padding:2px 10px">Big bet</span></div>
+      <div class="dc-title">Ready practitioner capacity for reclaimed landscapes</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">1–3 years</span>
+        <span class="tag tag-gap">No actor at scale</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why this</div>
+        <div class="dc-body">Communities that reclaim governance immediately need restoration and conservation practitioners who can work with them on the ground. If that capacity is not ready when governance is won, the window closes. This is a whole missing role in the system.</div>
+      </div>
+      <div>
+        <div class="dc-col-label">RF CnR needs</div>
+        <ul class="dc-list needs">
+          <li>Map existing practitioner capacity across active landscapes</li>
+          <li>Identify gaps by ecosystem type and geography</li>
+          <li>Build or broker practitioner training pipeline</li>
+        </ul>
+      </div>
+      <div>
+        <div class="dc-col-label">Field roles to fill</div>
+        <ul class="dc-list roles">
+          <li><strong>Restoration and conservation practice</strong> <span class="tag tag-gap" style="font-size:10px">gap at scale</span><br>Some capacity in landscape partners but not enough, not coordinated</li>
+          <li><strong>Capacity building pipeline</strong> <span class="tag tag-gap" style="font-size:10px">gap</span><br>No institution holding this for the sector</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 6 -->
+<div class="detail-card" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-opp" style="font-size:11px;padding:2px 10px">Opportunistic</span></div>
+      <div class="dc-title">Map CCAs across active landscapes</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">6–12 months</span>
+        <span class="tag tag-existing">A Rocha</span>
+        <span class="tag tag-existing">Sahjeevan</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why this</div>
+        <div class="dc-body">Low lift where partner data exists. Produces visibility on what is in place and a tracking baseline for governance progress.</div>
+      </div>
+      <div>
+        <div class="dc-col-label">RF CnR needs</div>
+        <ul class="dc-list needs">
+          <li>Source data — A Rocha, Sahjeevan</li>
+          <li>Compilation — one RF CnR staff person</li>
+        </ul>
+      </div>
+      <div>
+        <div class="dc-col-label">Field roles to fill</div>
+        <span class="none-label">—</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 7 -->
+<div class="detail-card faint" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-not" style="font-size:11px;padding:2px 10px">Not now</span></div>
+      <div class="dc-title">Cross-landscape governance learning network</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">3–5 years</span>
+        <span class="tag tag-gap">No actor yet</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why not now</div>
+        <div class="dc-body">Premature. Governance needs to be working in multiple places first before there is anything worth exchanging. Revisit in year 3.</div>
+      </div>
+      <div></div><div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 8 -->
+<div class="detail-card faint" onclick="toggle(this)">
+  <div class="dc-summary">
+    <div class="dc-summary-left">
+      <div class="dc-quad-row"><span class="pill pill-not" style="font-size:11px;padding:2px 10px">Not now</span></div>
+      <div class="dc-title">Finance instruments for governance</div>
+      <div class="dc-meta">
+        <span class="tag tag-time">3–5 years</span>
+        <span class="tag tag-gap">No actor yet</span>
+        <span class="tag tag-thesis">Fintech thesis</span>
+      </div>
+    </div>
+    <svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="dc-body-wrap">
+    <div class="dc-cols">
+      <div>
+        <div class="dc-col-label">Why not now</div>
+        <div class="dc-body">New instruments needed but depend on governance wins existing first. Explore pathway via fintech thesis when governance wins are demonstrable.</div>
+      </div>
+      <div></div>
+      <div>
+        <div class="dc-col-label">Field roles to fill</div>
+        <ul class="dc-list roles">
+          <li><strong>Finance for governance</strong> <span class="tag tag-gap" style="font-size:10px">gap</span><br>No actor; fintech thesis entry point</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <span style="background:#EAF3DE;color:#27500A">existing</span>
+  <span style="background:#E6F1FB;color:#0C447C">to onboard</span>
+  <span style="background:#FAEEDA;color:#633806">to hire</span>
+  <span style="background:#FCEBEB;color:#791F1F">gap</span>
+  <span style="background:#EEEDFE;color:#3C3489">cross-thesis</span>
+</div>
+
+<script>
+function toggle(card) {
+  card.classList.toggle('open');
+}
+</script>
+</body>
+</html>
